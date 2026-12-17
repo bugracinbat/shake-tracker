@@ -2,13 +2,18 @@
 
 [![CI](https://github.com/bugracinbat/shake-tracker/workflows/CI/badge.svg)](https://github.com/bugracinbat/shake-tracker/actions/workflows/ci.yml)
 [![Deploy](https://github.com/bugracinbat/shake-tracker/workflows/Deploy%20to%20Production/badge.svg)](https://github.com/bugracinbat/shake-tracker/actions/workflows/deploy.yml)
-[![Lighthouse](https://img.shields.io/badge/lighthouse-performance-brightgreen)](https://github.com/bugracinbat/shake-tracker/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Node.js Version](https://img.shields.io/badge/node-%3E%3D18-brightgreen)](https://nodejs.org/)
 
-A modern, real-time earthquake tracking application built with React, TypeScript, and Material-UI. Monitor seismic activities around the world with an intuitive and beautiful interface.
+A modern, real-time earthquake tracking application built with React, TypeScript, and Material-UI. Explore recent seismic activity through an interactive map, filters and analytics. The application polls its configured upstream earthquake feed; it is an informational portfolio project, not an official emergency alert or earthquake prediction service.
 
 🔗 **[Live Demo](https://bugracinbat.github.io/shake-tracker/)**
+
+## Engineering overview
+
+- The API service is isolated in `src/services/earthquakeService.ts` and currently fetches the Kandilli live feed via Orhan Aydogdu's API.
+- `useEarthquakeFilters` derives filtered and sorted results with memoization; the application coordinates periodic refresh and loading/error state.
+- Playwright configuration includes desktop Chromium, Firefox, WebKit and mobile projects; the CI workflow configures lint, type checking, builds, Chromium tests and Lighthouse audits. Passing status should be checked in Actions rather than inferred from configuration.
 
 ## 📸 Screenshots
 
@@ -170,7 +175,7 @@ This project uses GitHub Actions for continuous integration and deployment:
 - [Axios](https://axios-http.com/) - HTTP client for API calls
 - [Date-fns](https://date-fns.org/) - Date manipulation utilities
 - [Framer Motion](https://www.framer.com/motion/) - Animation library
-- [USGS Earthquake API](https://earthquake.usgs.gov/fdsnws/event/1/) - Real-time earthquake data
+- [Kandilli live earthquake feed](https://api.orhanaydogdu.com.tr/deprem/kandilli/live) - Current upstream API
 
 ## 📦 Project Structure
 
@@ -190,7 +195,7 @@ shake-tracker/
 │   │   ├── useEarthquakeFilters.ts     # Filter management
 │   │   └── useEarthquakeAlerts.ts      # Alert system
 │   ├── services/            # API services
-│   │   └── earthquakeService.ts        # USGS API integration
+│   │   └── earthquakeService.ts        # Kandilli feed integration
 │   ├── types/               # TypeScript type definitions
 │   │   └── earthquake.ts               # Earthquake data types
 │   ├── utils/               # Utility functions
@@ -216,7 +221,7 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 ## 🙏 Acknowledgments
 
-- USGS for providing the earthquake data API
+- Kandilli Observatory and the upstream API provider for earthquake data
 - Material-UI for the beautiful component library
 - All contributors who have helped shape this project
 
