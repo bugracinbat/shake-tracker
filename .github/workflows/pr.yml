@@ -7,69 +7,33 @@ on:
 
 permissions:
   contents: read
-  issues: write
-  pull-requests: write
-  checks: write
 
 jobs:
   pr-info:
     name: PR Information
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     if: github.event.pull_request.draft == false
     
     steps:
-      - name: Comment PR info
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const { owner, repo, number } = context.issue;
-            const pr = await github.rest.pulls.get({
-              owner,
-              repo,
-              pull_number: number,
-            });
-            
-            const comment = `## 🔍 Pull Request Analysis
-            
-            **Base Branch:** \`${pr.data.base.ref}\`
-            **Head Branch:** \`${pr.data.head.ref}\`
-            **Files Changed:** ${pr.data.changed_files}
-            **Additions:** +${pr.data.additions}
-            **Deletions:** -${pr.data.deletions}
-            
-            ## 🚀 Automated Checks
-            
-            The following checks will run automatically:
-            - ✅ Code linting and formatting
-            - ✅ TypeScript type checking  
-            - ✅ End-to-end tests
-            - ✅ Lighthouse performance audit
-            - ✅ Security vulnerability scan
-            
-            Please wait for all checks to complete before requesting review.`;
-            
-            github.rest.issues.createComment({
-              issue_number: number,
-              owner,
-              repo,
-              body: comment
-            });
+      - name: Publish PR information
+        run: echo "Validation checks run in the CI and Pull Request Checks workflows." >> "$GITHUB_STEP_SUMMARY"
 
   quick-checks:
     name: Quick Validation
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     if: github.event.pull_request.draft == false
     
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
         with:
+          persist-credentials: false
           fetch-depth: 0
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '18'
+          node-version: '24'
           cache: 'npm'
 
       - name: Install dependencies
@@ -106,24 +70,26 @@ jobs:
 
   visual-regression:
     name: Visual Regression Tests
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     if: github.event.pull_request.draft == false
     
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '18'
+          node-version: '24'
           cache: 'npm'
 
       - name: Install dependencies
         run: npm ci
 
       - name: Install Playwright
-        run: npx playwright install --with-deps
+        run: npx playwright install chromium --with-deps
 
       - name: Start development server
         run: npm run dev &
@@ -146,17 +112,19 @@ jobs:
 
   performance-check:
     name: Performance Impact Check
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     if: github.event.pull_request.draft == false
     
     steps:
       - name: Checkout PR code
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '18'
+          node-version: '24'
           cache: 'npm'
 
       - name: Install dependencies
@@ -183,66 +151,10 @@ jobs:
           npx wait-on http://localhost:5173 --timeout 60000
           npm run test:lighthouse
 
-      - name: Comment performance results
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const fs = require('fs');
-            const path = require('path');
-            
-            // Read bundle analysis
-            let bundleInfo = '';
-            try {
-              bundleInfo = fs.readFileSync('bundle-analysis.txt', 'utf8');
-            } catch (e) {
-              bundleInfo = 'Bundle analysis not available';
-            }
-            
-            // Find latest lighthouse report
-            const reportsDir = 'lighthouse-reports';
-            let lighthouseInfo = 'Lighthouse report not available';
-            
-            if (fs.existsSync(reportsDir)) {
-              const files = fs.readdirSync(reportsDir);
-              const jsonFiles = files.filter(f => f.includes('performance-metrics') && f.endsWith('.json'));
-              
-              if (jsonFiles.length > 0) {
-                const latestReport = jsonFiles[jsonFiles.length - 1];
-                const reportData = JSON.parse(fs.readFileSync(path.join(reportsDir, latestReport), 'utf8'));
-                
-                lighthouseInfo = `
-            **Performance Scores:**
-            - First Contentful Paint: ${reportData.scores.firstContentfulPaint}
-            - DOM Content Loaded: ${reportData.scores.domContentLoaded}  
-            - Resource Count: ${reportData.scores.resourceCount} (${reportData.metrics.totalResources} resources)
-            - Total Resource Size: ${(reportData.metrics.totalResourceSize / 1024 / 1024).toFixed(2)} MB
-                `;
-              }
-            }
-            
-            const comment = `## 📊 Performance Impact Analysis
-            
-            ### Bundle Size
-            \`\`\`
-            ${bundleInfo}
-            \`\`\`
-            
-            ### Lighthouse Performance
-            ${lighthouseInfo}
-            
-            ### Recommendations
-            - Monitor resource count (currently showing as needs improvement)
-            - Consider code splitting for large bundles
-            - Optimize images and assets
-            `;
-            
-            const { owner, repo, number } = context.issue;
-            github.rest.issues.createComment({
-              issue_number: number,
-              owner,
-              repo,
-              body: comment
-            });
+      - name: Publish performance summary
+        run: |
+          echo "## Performance Impact Analysis" >> "$GITHUB_STEP_SUMMARY"
+          cat bundle-analysis.txt >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload performance artifacts
         uses: actions/upload-artifact@v4
